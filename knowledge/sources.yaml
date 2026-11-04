@@ -1,0 +1,41 @@
+sources:
+  - title: Diabetes Overview
+    publisher: NIDDK
+    source_url: https://www.niddk.nih.gov/health-information/diabetes/overview
+    language: en
+    topic: overview
+  - title: Diabetes Tests and Diagnosis
+    publisher: NIDDK
+    source_url: https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis
+    language: en
+    topic: tests
+  - title: Diabetes Basics
+    publisher: CDC
+    source_url: https://www.cdc.gov/diabetes/about/
+    language: en
+    topic: overview
+  - title: Symptoms of Diabetes
+    publisher: CDC
+    source_url: https://www.cdc.gov/diabetes/signs-symptoms/
+    language: en
+    topic: symptoms
+  - title: Diabetes Risk Factors
+    publisher: CDC
+    source_url: https://www.cdc.gov/diabetes/risk-factors/
+    language: en
+    topic: risk
+  - title: Type 2 Diabetes
+    publisher: NIDDK
+    source_url: https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/type-2-diabetes
+    language: en
+    topic: type2
+  - title: Preventing Type 2 Diabetes
+    publisher: NIDDK
+    source_url: https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-type-2-diabetes
+    language: en
+    topic: prevention
+  - title: Insulin Resistance and Prediabetes
+    publisher: NIDDK
+    source_url: https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/prediabetes-insulin-resistance
+    language: en
+    topic: prediabetes

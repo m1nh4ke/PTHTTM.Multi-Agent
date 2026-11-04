@@ -1,0 +1,236 @@
+[
+  {
+    "id": "diabetes-overview",
+    "question": "Bệnh tiểu đường là gì?",
+    "category": "Tổng quan",
+    "aliases": [
+      "Tiểu đường là gì?",
+      "Đái tháo đường là gì?"
+    ],
+    "claims": [
+      {
+        "text": "Tiểu đường (đái tháo đường) là bệnh mạn tính liên quan đến cách cơ thể sử dụng glucose. Khi thiếu insulin hoặc sử dụng insulin kém hiệu quả, glucose có thể tích tụ trong máu.",
+        "references": [
+          {
+            "source_url": "https://www.cdc.gov/diabetes/about/",
+            "section": "Overview",
+            "anchor": "enough insulin",
+            "reviewed_content_hash": "c93d2b951868b5945ff1e32d8f19e08b675e3ddb65f18cbebe2949556ea4d48a"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "diabetes-types",
+    "question": "Có những loại tiểu đường nào?",
+    "category": "Tổng quan",
+    "aliases": [
+      "Các loại tiểu đường?"
+    ],
+    "claims": [
+      {
+        "text": "Ba loại chính thường được nhắc tới là tiểu đường type 1, type 2 và tiểu đường thai kỳ.",
+        "references": [
+          {
+            "source_url": "https://www.cdc.gov/diabetes/about/",
+            "section": "Key points",
+            "anchor": "three main types",
+            "reviewed_content_hash": "c93d2b951868b5945ff1e32d8f19e08b675e3ddb65f18cbebe2949556ea4d48a"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "a1c-definition",
+    "question": "HbA1c là gì?",
+    "category": "Xét nghiệm",
+    "aliases": [
+      "A1C là gì?",
+      "Xét nghiệm HbA1c là gì?"
+    ],
+    "claims": [
+      {
+        "text": "HbA1c (A1C) là xét nghiệm máu phản ánh mức đường huyết trung bình trong khoảng 3 tháng gần đây. Kết quả được báo cáo theo phần trăm.",
+        "references": [
+          {
+            "source_url": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+            "section": "A1C test",
+            "anchor": "average levels",
+            "reviewed_content_hash": "8bace4ed498a7200a57029e38e84b65820bf880c5c458ecb5d53bb00be765856"
+          },
+          {
+            "source_url": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+            "section": "A1C test",
+            "anchor": "percentage",
+            "reviewed_content_hash": "8bace4ed498a7200a57029e38e84b65820bf880c5c458ecb5d53bb00be765856"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fasting-glucose",
+    "question": "Đường huyết lúc đói là gì?",
+    "category": "Xét nghiệm",
+    "aliases": [
+      "Xét nghiệm đường huyết lúc đói là gì?",
+      "FPG là gì?"
+    ],
+    "claims": [
+      {
+        "text": "Xét nghiệm đường huyết lúc đói (FPG) đo glucose tại thời điểm lấy máu. Theo NIDDK, người làm xét nghiệm thường được yêu cầu nhịn ăn ít nhất 8 giờ; có thể uống một ít nước theo hướng dẫn.",
+        "references": [
+          {
+            "source_url": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+            "section": "Fasting plasma glucose test",
+            "anchor": "at least 8 hours",
+            "reviewed_content_hash": "8bace4ed498a7200a57029e38e84b65820bf880c5c458ecb5d53bb00be765856"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "a1c-versus-fpg",
+    "question": "HbA1c khác đường huyết lúc đói như thế nào?",
+    "category": "Xét nghiệm",
+    "aliases": [
+      "So sánh HbA1c và đường huyết lúc đói",
+      "HbA1c khác đường huyết lúc đói thế nào?"
+    ],
+    "claims": [
+      {
+        "text": "HbA1c phản ánh đường huyết trung bình khoảng 3 tháng, còn FPG phản ánh đường huyết tại một thời điểm sau khi nhịn ăn. Hai xét nghiệm cung cấp thông tin khác nhau; bác sĩ lựa chọn và diễn giải tùy trường hợp.",
+        "references": [
+          {
+            "source_url": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+            "section": "A1C test",
+            "anchor": "average levels",
+            "reviewed_content_hash": "8bace4ed498a7200a57029e38e84b65820bf880c5c458ecb5d53bb00be765856"
+          },
+          {
+            "source_url": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+            "section": "Fasting plasma glucose test",
+            "anchor": "single point",
+            "reviewed_content_hash": "8bace4ed498a7200a57029e38e84b65820bf880c5c458ecb5d53bb00be765856"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "a1c-fasting",
+    "question": "Làm xét nghiệm HbA1c có cần nhịn ăn không?",
+    "category": "Xét nghiệm",
+    "aliases": [
+      "HbA1c có cần nhịn ăn không?"
+    ],
+    "claims": [
+      {
+        "text": "Riêng xét nghiệm HbA1c không yêu cầu nhịn ăn. Nếu làm thêm xét nghiệm khác, hãy tuân theo hướng dẫn của cơ sở xét nghiệm.",
+        "references": [
+          {
+            "source_url": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+            "section": "A1C test",
+            "anchor": "eat and drink",
+            "reviewed_content_hash": "8bace4ed498a7200a57029e38e84b65820bf880c5c458ecb5d53bb00be765856"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "prediabetes",
+    "question": "Tiền tiểu đường là gì?",
+    "category": "Tổng quan",
+    "aliases": [
+      "Tiền đái tháo đường là gì?"
+    ],
+    "claims": [
+      {
+        "text": "Tiền tiểu đường là tình trạng đường huyết cao hơn bình thường nhưng chưa đạt mức chẩn đoán tiểu đường type 2. Tình trạng này làm tăng nguy cơ type 2, nhưng không phải ai cũng tiến triển thành bệnh.",
+        "references": [
+          {
+            "source_url": "https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/prediabetes-insulin-resistance",
+            "section": "What are insulin resistance and prediabetes?",
+            "anchor": "higher than normal",
+            "reviewed_content_hash": "3555e9144278e5ca5f40e17975592370a40bb006b4a770476ca437c1a43bcbb0"
+          },
+          {
+            "source_url": "https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/prediabetes-insulin-resistance",
+            "section": "How common is prediabetes?",
+            "anchor": "not everyone",
+            "reviewed_content_hash": "3555e9144278e5ca5f40e17975592370a40bb006b4a770476ca437c1a43bcbb0"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "insulin-resistance",
+    "question": "Đề kháng insulin là gì?",
+    "category": "Tổng quan",
+    "aliases": [
+      "Kháng insulin là gì?"
+    ],
+    "claims": [
+      {
+        "text": "Đề kháng insulin xảy ra khi cơ thể đáp ứng với insulin kém hơn bình thường. Insulin là hormone do tuyến tụy tạo ra; đề kháng insulin có thể làm đường huyết tăng.",
+        "references": [
+          {
+            "source_url": "https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/prediabetes-insulin-resistance",
+            "section": "What are insulin resistance and prediabetes?",
+            "anchor": "doesn’t respond",
+            "reviewed_content_hash": "3555e9144278e5ca5f40e17975592370a40bb006b4a770476ca437c1a43bcbb0"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "diabetes-symptoms",
+    "question": "Các triệu chứng thường gặp của tiểu đường là gì?",
+    "category": "Dấu hiệu",
+    "aliases": [
+      "Triệu chứng tiểu đường thường gặp?",
+      "Tiểu đường có triệu chứng gì?"
+    ],
+    "claims": [
+      {
+        "text": "Các dấu hiệu có thể gồm tiểu nhiều, khát hoặc đói hơn, sụt cân không chủ ý, mệt mỏi và nhìn mờ. Triệu chứng đơn lẻ không đủ để tự chẩn đoán; cần được nhân viên y tế đánh giá khi có lo ngại.",
+        "references": [
+          {
+            "source_url": "https://www.cdc.gov/diabetes/signs-symptoms/",
+            "section": "Symptoms",
+            "anchor": "Frequent urination",
+            "reviewed_content_hash": "4f9d8228513870e0d38ccf40f2ea79ca3fa0a37a4bea2393ab86b8015f2c394f"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "type2-prevention",
+    "question": "Có thể phòng ngừa tiểu đường type 2 như thế nào?",
+    "category": "Phòng ngừa",
+    "aliases": [
+      "Cách phòng ngừa tiểu đường type 2?",
+      "Phòng ngừa tiểu đường type 2 như thế nào?"
+    ],
+    "claims": [
+      {
+        "text": "Những thay đổi có thể giảm nguy cơ hoặc trì hoãn type 2 gồm ăn uống phù hợp, vận động đều và kiểm soát cân nặng. Nếu chưa quen vận động, nên trao đổi với nhân viên y tế và bắt đầu từ từ.",
+        "references": [
+          {
+            "source_url": "https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-type-2-diabetes",
+            "section": "How can I lower my chances of developing type 2 diabetes?",
+            "anchor": "Start slowly",
+            "reviewed_content_hash": "38c3caffd5822739ad49f62ead391dbefafadd0c5f48caf0274c21a8f2783957"
+          }
+        ]
+      }
+    ]
+  }
+]
