@@ -1,5 +1,27 @@
 # Tiến độ triển khai
 
+## Bổ sung dự đoán tỷ lệ mắc bệnh — 2026-11-04
+
+Phạm vi mới theo yêu cầu người dùng, bổ sung vào MVP hỏi đáp. Dataset `A5/diabetes/diabetes.csv` đã được người dùng chấp thuận; giữ nguyên bản sao 768 mẫu trong `ml/data/diabetes.csv`. Ứng dụng hiện nằm tại `Project01`; bản thay đổi đã được tích hợp sau kiểm thử, sao lưu file cũ trong `data/prediction_install_backup_20261104_165358/`.
+
+| Milestone | Trạng thái | Bằng chứng |
+| --- | --- | --- |
+| P1 — Dataset và pipeline | Hoàn thành | 8 features, 0→missing đúng 5 cột; median/scaler fit train; lưu hash và feature order/units |
+| P2 — Train CNN và calibration | Hoàn thành | Kiến trúc Basic CNN notebook chuyển Keras→PyTorch, train mới CPU; 22.849 tham số; split 392 train/99 validation/123 calibration/154 test; best epoch 19 |
+| P3 — Artifact và API | Hoàn thành | `model.pt`, `metadata.json`, `history.json`; checksum + weights_only; lazy load; GET model/POST predictions, validation, missing/out-of-range warnings, 503 khi không sẵn sàng |
+| P4 — Giao diện và hỏi đáp | Hoàn thành | Trang Đánh giá nguy cơ, 8 trường với đơn vị; xác nhận phạm vi; xác suất và cảnh báo; tối/sáng; xóa kết quả; chuyển câu hỏi chung sang RAG không gửi profile |
+| P5 — Kiểm thử và tài liệu | Hoàn thành và đã tích hợp Project01 | 60 pytest passed; mypy 17 files passed (cache disabled do sandbox); pip check passed; Edge headless form/validation/prediction/theme/handoff/clear passed, zero page errors |
+
+- Kết quả thực lần train mới: model `pima-basic-cnn-v1-8b887eebce50`; ROC-AUC **0,7963**, AP **0,6657**, accuracy **71,43%**, sensitivity **50%**, specificity **83%** tại ngưỡng 0,5. Confusion matrix `[[83,17],[27,27]]`.
+- Brier trước/sau calibration **0,1917 → 0,1727**; log loss **0,5739 → 0,5144**. Có reliability diagram dạng số trong metadata; không khẳng định calibration tốt chỉ từ một score.
+- Đã kiểm tra xác suất sau tải artifact khớp kết quả train ≤ 1e-6; train lặp lại cùng seed cho cùng hash trọng số. Không tái sử dụng số đo notebook để báo cáo model mới.
+- Không có API key vẫn train/dự đoán được; API được kiểm thử bằng test provider, model dự đoán là CNN thật. Lần bổ sung này không gọi Gemini hoặc kiểm chứng live câu hỏi giải thích mới; chỉ kiểm tra chuyển câu hỏi chung vào chat.
+- Giới hạn: 27/54 mẫu dương tính bị bỏ sót ở ngưỡng 0,5; không dùng kết quả thấp để loại trừ bệnh. Phạm vi dataset nữ Pima từ 21 tuổi, chưa xác nhận cho nam/người Việt. Không dự đoán thời hạn 5/10 năm, chưa thẩm định lâm sàng. Dataset/test đã từng được xem trong notebook; không gọi là benchmark ngoài độc lập.
+- Không lưu profile vào SQLite/Gemini. Không dùng rule-based hay Gemini để tự tạo phần trăm; thiếu/hỏng artifact báo 503, chat/health vẫn hoạt động.
+- Hướng dẫn: `ml/README.md`; browser report và ảnh `data/qa/prediction_browser_report.json`, `prediction-dark.png`, `prediction-light.png`.
+- Kiểm chứng sau tích hợp tại Project01: **60 pytest passed**, pip check và compileall passed; Edge kiểm tra lại form/kết quả/dark-light/handoff/xóa, zero page errors. Backend thực khởi động thành công, `/api/health/ready` HTTP 200, live + semantic, 8 tài liệu ready; endpoint model HTTP 200 đúng phiên bản.
+- Đã đăng ký lại editable package local sau khi project di chuyển; sửa duy nhất `EMBEDDING_CACHE_DIR` sang `./data/semantic-smoke/models` có sẵn, giữ nguyên API key và mọi dòng cấu hình khác. Không tải dependency mới hoặc gọi Gemini trong lần bổ sung này.
+
 Cập nhật: **2026-11-04 (Asia/Saigon)**. Demo local; chưa deploy cloud hoặc bật billing.
 
 ## Giao diện sáng/tối

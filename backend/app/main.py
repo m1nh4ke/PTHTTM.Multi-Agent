@@ -11,6 +11,7 @@ from app.config import Settings
 from app.ingestion import Ingestor
 from app.repositories import Repository
 from app.retrieval import KnowledgeSearch
+from app.prediction import PredictionRequest, PredictionResponse, PredictionService, PredictionUnavailable
 from app.schemas import ChatRequest, ChatResponse, ImportMetadata, SearchRequest
 
 
@@ -30,6 +31,7 @@ def create_app(settings=None, adapter=None):
         application.state.search = search
         application.state.ingestor = Ingestor(cfg, repo, search)
         application.state.engine = ChatEngine(cfg, repo, search, adapter)
+        application.state.predictor = PredictionService(cfg.prediction_model_dir)
         yield
 
     api = FastAPI(title="Gluco · Kiến thức tiểu đường", lifespan=lifespan)
@@ -77,6 +79,20 @@ def create_app(settings=None, adapter=None):
     @api.get("/api/faqs")
     def faqs():
         return api.state.engine.rules.catalog()
+
+    @api.get("/api/predictions/model")
+    def prediction_model():
+        try:
+            return api.state.predictor.info()
+        except PredictionUnavailable as exc:
+            raise HTTPException(503, str(exc)) from None
+
+    @api.post("/api/predictions", response_model=PredictionResponse)
+    def predict(request: PredictionRequest):
+        try:
+            return api.state.predictor.predict(request)
+        except PredictionUnavailable as exc:
+            raise HTTPException(503, str(exc)) from None
 
     @api.post("/api/search")
     def search(request: SearchRequest):

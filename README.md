@@ -2,7 +2,7 @@
 
 Ứng dụng bằng **Streamlit + FastAPI + LangGraph**, dùng knowledge base CDC/NIDDK và Gemini để trả lời bằng tiếng Việt có nguồn. **Rule-based agent** xử lý 10 câu hỏi–trả lời có sẵn trước khi cần gọi Gemini. SQLite lưu hội thoại và snapshot nguồn; Chroma + embedding CPU phục vụ tra cứu.
 
-Giao diện có Hỏi đáp, Câu hỏi thường gặp, Tra cứu và Tài liệu. Các nhãn thử nghiệm, bộ chọn pipeline, token và trace không xuất hiện trong luồng người dùng. Thông tin hỗ trợ tìm hiểu kiến thức, không thay thế đánh giá của bác sĩ; kiểm chứng bằng LLM vẫn có thể sai.
+Giao diện có Hỏi đáp, Đánh giá nguy cơ, Câu hỏi thường gặp, Tra cứu và Tài liệu. Các nhãn thử nghiệm, bộ chọn pipeline, token và trace không xuất hiện trong luồng người dùng. Thông tin hỗ trợ tìm hiểu kiến thức, không thay thế đánh giá của bác sĩ; kiểm chứng bằng LLM vẫn có thể sai.
 
 Giao diện mặc định **tối**. Nút **☀️ Chế độ sáng / 🌙 Chế độ tối** ở thanh bên chuyển bảng màu cho toàn bộ ứng dụng; lựa chọn được giữ khi chuyển trang, tải lại hoặc mở trích dẫn trong cùng URL/hội thoại.
 
@@ -12,7 +12,7 @@ Các lệnh dưới đây chạy tại thư mục gốc. Đã kiểm tra trên P
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -c backend/constraints.lock -e './backend[semantic,dev]'
+.\.venv\Scripts\python.exe -m pip install -c backend/constraints.lock -e './backend[semantic,prediction,dev]'
 ```
 
 Nếu chưa có `.env`, sao chép `.env.example` thành `.env` và điền API key. Cấu hình hiện tại dùng `APP_MODE=live`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `EMBEDDING_BACKEND=semantic` và embedding revision cố định. Biến `GOOGLE_GEMINI_API_KEY` được hỗ trợ như alias của `GEMINI_API_KEY`. Lần cập nhật này chỉ sửa các trường cấu hình cần thiết, giữ nguyên API key và thiết lập không liên quan.
@@ -28,7 +28,7 @@ Mở hai terminal tại thư mục gốc:
 
 ```powershell
 # Terminal 1 — backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
 ```
 
 ```powershell
@@ -37,6 +37,16 @@ Mở hai terminal tại thư mục gốc:
 ```
 
 Mở **http://127.0.0.1:8501**. API docs: **http://127.0.0.1:8000/docs**. Các endpoint ghi chỉ dành cho máy local; không mở lên mạng khi chưa bổ sung xác thực.
+
+## Đánh giá nguy cơ bằng CNN
+
+Chọn **Đánh giá nguy cơ** ở thanh bên, nhập tuổi, số lần mang thai, glucose sau 2h OGTT và BMI; bốn chỉ số còn lại có thể để trống, có cảnh báo điền trung vị. Model có phạm vi nữ từ 21 tuổi theo dataset được duyệt. Kết quả là ước lượng `P(Outcome=1)` đã hiệu chỉnh, không phải chẩn đoán hoặc dự báo 5/10 năm. Không lưu thông số vào hội thoại, không gửi tới Gemini. Nút hỏi đáp chuyển câu hỏi giải thích chung sang RAG mà không kèm thông số.
+
+Đã đóng gói model thực tại `ml/artifacts/`, dùng Basic CNN 22.849 tham số chuyển kiến trúc notebook sang PyTorch CPU. Không cần train lại để sử dụng. Test 154 mẫu: ROC-AUC 0,7963; accuracy 71,43%; độ nhạy tại ngưỡng 0,5 là 50%, độ đặc hiệu 83%. Chưa thẩm định lâm sàng; kết quả thấp không loại trừ bệnh.
+
+Chi tiết dataset, split độc lập train/validation/calibration/test, huấn luyện lại, metrics và API xem [ml/README.md](ml/README.md). Có thể cấu hình `PREDICTION_MODEL_DIR`, mặc định `ml/artifacts`. Thiếu/hỏng model trả lỗi dịch vụ, không tạo kết quả thay thế. Prediction không gọi Gemini và chạy được trong backend kiểm thử không có API key; phần giải thích live vẫn cần cấu hình Gemini.
+
+Nếu đã di chuyển thư mục project, chạy lại lệnh `pip install ... -e './backend[semantic,prediction,dev]'` để sửa đường dẫn editable trong môi trường cũ.
 
 ## Thư viện hỏi đáp và rule-based agent
 

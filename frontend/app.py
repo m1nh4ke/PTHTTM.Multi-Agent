@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from frontend.rendering import safe_markdown
 from frontend.theme import theme_css
+from frontend.prediction import render_prediction
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 API = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
@@ -38,7 +39,8 @@ def api(method, path, **kwargs):
         response = httpx.request(method, API + "/api" + path, timeout=130, **kwargs)
         data = response.json()
         if not response.is_success and "answer_markdown" not in data:
-            st.error(data.get("detail", "Không hoàn thành được thao tác."))
+            detail = data.get("detail", "Không hoàn thành được thao tác.")
+            st.error("Thông số chưa hợp lệ. Vui lòng kiểm tra các giá trị đã nhập." if isinstance(detail, list) else detail)
             return None
         return data
     except (httpx.RequestError, ValueError):
@@ -75,7 +77,7 @@ faqs = api("GET", "/faqs") or []
 with st.sidebar:
     if "next_page" in st.session_state:
         st.session_state["page_choice"] = st.session_state.pop("next_page")
-    page = st.radio("Điều hướng", ["Hỏi đáp", "Câu hỏi thường gặp", "Tra cứu", "Tài liệu"], key="page_choice", label_visibility="collapsed")
+    page = st.radio("Điều hướng", ["Hỏi đáp", "Đánh giá nguy cơ", "Câu hỏi thường gặp", "Tra cứu", "Tài liệu"], key="page_choice", label_visibility="collapsed")
     st.divider()
     conversations = api("GET", "/conversations?production_only=true") or []
     if st.button("＋ Hội thoại mới", width="stretch"):
@@ -140,6 +142,9 @@ if page == "Hỏi đáp":
             response = api("POST", "/chat", json={"conversation_id": st.session_state.conversation_id, "message": question})
         if response:
             st.rerun()
+
+elif page == "Đánh giá nguy cơ":
+    render_prediction(api)
 
 elif page == "Câu hỏi thường gặp":
     st.subheader("Những câu hỏi thường gặp")

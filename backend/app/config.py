@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     embedding_cache_dir: Path | None = None
     embedding_local_files_only: bool = False
     data_dir: Path = ROOT / "data"
+    prediction_model_dir: Path = ROOT / "ml/artifacts"
     top_k: int = Field(default=5, ge=1, le=20)
     max_review_rounds: int = Field(default=2, ge=0, le=2)
     max_llm_attempts_per_chat: int = Field(default=10, ge=1, le=10)
@@ -41,6 +42,8 @@ class Settings(BaseSettings):
             raise ValueError("Embedding semantic cần EMBEDDING_REVISION cố định để truy vết/reindex.")
         if not self.data_dir.is_absolute():
             self.data_dir = ROOT / self.data_dir
+        if not self.prediction_model_dir.is_absolute():
+            self.prediction_model_dir = ROOT / self.prediction_model_dir
         if self.embedding_cache_dir is not None and not self.embedding_cache_dir.is_absolute():
             self.embedding_cache_dir = ROOT / self.embedding_cache_dir
         return self
