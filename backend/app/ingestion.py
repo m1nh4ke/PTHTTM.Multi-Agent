@@ -67,6 +67,12 @@ class Ingestor:
         self.settings, self.repo, self.search = settings, repo, search
         self.lock = RLock()
 
+    def generate_knowledge_from_file(self, filename, content: bytes, metadata: ImportMetadata, force=False):
+        from app.knowledge_generation import extract_file_text
+        text = extract_file_text(filename, content, self.settings.max_import_bytes)
+        result = self.import_text(Path(filename).stem + ".md", text.encode("utf-8"), metadata, force=force)
+        return {**result, "knowledge_backend": self.settings.knowledge_backend, "input_format": Path(filename).suffix.lower()}
+
     def import_text(self, filename, content: bytes, metadata: ImportMetadata, force=False):
         if Path(filename).suffix.lower() not in {".md", ".txt"}:
             raise ValueError("Chỉ hỗ trợ file .md hoặc .txt.")
@@ -94,10 +100,7 @@ class Ingestor:
         values = dict(metadata.model_dump(mode="json"), id=doc_id, retrieved_at=now(), content_hash=content_hash,
                       version=version, status="indexing", error=None, local_path=str(local_path),
                       embedding_fingerprint=self.search.fingerprint, chunk_count=0)
-        with self.repo.connect() as db:
-            fields = list(values)
-            db.execute(f"INSERT INTO documents({','.join(fields)}) VALUES({','.join('?' for _ in fields)}) "
-                       f"ON CONFLICT(id) DO UPDATE SET {','.join(f'{f}=excluded.{f}' for f in fields if f != 'id')}", list(values.values()))
+        self.repo.upsert_document(values)
         try:
             chunks = [dict(id=digest(f"{doc_id}:{version}:{self.search.fingerprint}:{ordinal}:{part}"),
                            document_id=doc_id, document_version=version, section=section, text=part, ordinal=ordinal,
@@ -107,14 +110,9 @@ class Ingestor:
             if not chunks:
                 raise ValueError("Không có đoạn văn để lập chỉ mục.")
             self.search.index(chunks)
-            with self.repo.connect() as db:
-                db.execute("DELETE FROM chunks WHERE document_id=? AND document_version=?", (doc_id, version))
-                for chunk in chunks:
-                    db.execute("INSERT INTO chunks VALUES(:id,:document_id,:document_version,:section,:text,:ordinal,:language,:embedding_model,:embedding_revision,:content_hash)", chunk)
-                db.execute("UPDATE documents SET status='ready', chunk_count=? WHERE id=?", (len(chunks), doc_id))
+            self.repo.replace_chunks(doc_id, version, chunks, self.search.fingerprint)
         except Exception:
-            with self.repo.connect() as db:
-                db.execute("UPDATE documents SET status='failed', error=? WHERE id=?", ("Lập chỉ mục thất bại; kiểm tra cấu hình và reindex.", doc_id))
+            self.repo.set_document_status(doc_id, "failed", "Lập chỉ mục thất bại; kiểm tra cấu hình và reindex.")
             raise
         return {**self.repo.document(doc_id), "unchanged": False}
 
@@ -123,13 +121,14 @@ class Ingestor:
         if document is None:
             raise KeyError(doc_id)
         metadata = ImportMetadata(**{key: document[key] for key in ImportMetadata.model_fields})
-        return self.import_text("document.md", Path(document["local_path"]).read_bytes(), metadata, force=True)
+        path = self.settings.data_dir / "documents" / doc_id / f"v{document['version']}.md"
+        return self.import_text("document.md", path.read_bytes(), metadata, force=True)
 
     def deactivate(self, doc_id):
         if self.repo.document(doc_id) is None:
             raise KeyError(doc_id)
-        with self.lock, self.repo.connect() as db:
-            db.execute("UPDATE documents SET status='inactive' WHERE id=?", (doc_id,))
+        with self.lock:
+            self.repo.set_document_status(doc_id, "inactive")
         return self.repo.document(doc_id)
 
     def fetch_manifest(self, manifest_path):
@@ -140,20 +139,32 @@ class Ingestor:
             url = source["source_url"]
             try:
                 # Redirects are deliberately disabled: only exact manifest URLs can be fetched.
-                if url not in allowed or not (url.startswith("https://www.cdc.gov/diabetes/") or url.startswith("https://www.niddk.nih.gov/health-information/diabetes/")):
+                if url not in allowed or not url.startswith(("https://www.cdc.gov/diabetes/", "https://www.niddk.nih.gov/health-information/diabetes/", "https://www.vinmec.com/vie/bai-viet/")):
                     raise ValueError("URL không thuộc allowlist.")
-                with httpx.Client(timeout=30, follow_redirects=False) as client:
-                    with client.stream("GET", url) as response:
-                        response.raise_for_status()
-                        raw = bytearray()
-                        for part in response.iter_bytes():
-                            raw.extend(part)
-                            if len(raw) > self.settings.max_import_bytes:
-                                raise ValueError("Nguồn vượt giới hạn 2 MB.")
-                text = clean_html(bytes(raw).decode("utf-8"))
+                if source.get("summary_file"):
+                    base = Path(manifest_path).resolve().parent
+                    path = (base / source["summary_file"]).resolve()
+                    if not path.is_relative_to(base):
+                        raise ValueError("File tóm tắt phải nằm trong thư mục manifest.")
+                    with path.open("rb") as stream:
+                        raw = bytearray(stream.read(self.settings.max_import_bytes + 1))
+                    if len(raw) > self.settings.max_import_bytes:
+                        raise ValueError("Nguồn vượt giới hạn 2 MB.")
+                    text = bytes(raw).decode("utf-8-sig").strip()
+                else:
+                    with httpx.Client(timeout=30, follow_redirects=False) as client:
+                        with client.stream("GET", url) as response:
+                            response.raise_for_status()
+                            raw = bytearray()
+                            for part in response.iter_bytes():
+                                raw.extend(part)
+                                if len(raw) > self.settings.max_import_bytes:
+                                    raise ValueError("Nguồn vượt giới hạn 2 MB.")
+                    text = clean_html(bytes(raw).decode("utf-8"))
                 if len(text) < 100:
                     raise ValueError("Nội dung quá ngắn; kiểm tra nguồn thủ công.")
-                result = self.import_text("source.md", text.encode(), ImportMetadata(**source))
+                metadata = {key: value for key, value in source.items() if key != "summary_file"}
+                result = self.import_text("source.md", text.encode(), ImportMetadata(**metadata))
                 results.append({"source_url": url, "status": "ready", "id": result["id"], "unchanged": result["unchanged"], "chunks": result["chunk_count"]})
             except Exception as exc:
                 # No raw exception text: network/provider exceptions may contain credentials or content.

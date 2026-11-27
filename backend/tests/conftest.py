@@ -9,7 +9,7 @@ from app.main import create_app
 
 @pytest.fixture
 def client(tmp_path):
-    settings = Settings(_env_file=None, data_dir=tmp_path, app_mode="mock", embedding_backend="lexical_mock", gemini_api_key="")
+    settings = Settings(_env_file=None, data_dir=tmp_path, app_mode="mock", embedding_backend="lexical_mock", gemini_api_key="", knowledge_backend="local_test")
     with TestClient(create_app(settings), raise_server_exceptions=False) as client:
         yield client
 

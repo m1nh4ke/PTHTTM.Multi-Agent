@@ -1,0 +1,117 @@
+{
+  "compiled_on": "2026-11-05",
+  "project_root": "D:\\Pham\\STUDY\\HK7\\PTHTTM\\Project01",
+  "template": "D:\\Pham\\STUDY\\HK7\\PTHTTM\\Project01\\reports\\Project01_05_10_minhp.docx",
+  "template_sha256": "c98b2cae35c9c1ec1a1cc4c3b345ce25e11c9656c05b0ccc15b789a7ddcf98e5",
+  "snippets": [
+    {
+      "key": "api",
+      "file": "backend/app/main.py",
+      "symbol": "create_app.predict",
+      "start_line": 90,
+      "end_line": 95,
+      "source_sha256": "35616b2f2e812a082df7a88a3438eff00b1d723c3103133d3ab27b3a967b199b",
+      "snippet_sha256": "2553128db54adfeee640a40096334f1efefce835b74497c885b4fdad4bcb912b",
+      "code": "@api.post(\"/api/predictions\", response_model=PredictionResponse)\ndef predict(request: PredictionRequest):\n    try:\n        return api.state.predictor.predict(request)\n    except PredictionUnavailable as exc:\n        raise HTTPException(503, str(exc)) from None",
+      "title": "Tiếp nhận yêu cầu và ánh xạ lỗi dịch vụ",
+      "number": 1
+    },
+    {
+      "key": "rules",
+      "file": "backend/app/rules.py",
+      "symbol": "RuleBasedAgent.match",
+      "start_line": 56,
+      "end_line": 60,
+      "source_sha256": "12641adbd07fe73a73ad7fd19c613ec69e5f0ec68b6d00122a9d831f42062c52",
+      "snippet_sha256": "f7a4787186131c16239ea60696b3bd8de5776b36517d32816157211e67b238ab",
+      "code": "def match(self, message, faq_id=None):\n    faq = self.by_id.get(faq_id) if faq_id else self.by_question.get(question_key(message))\n    if faq_id and (faq is None or question_key(message) not in {question_key(q) for q in [faq.question, *faq.aliases]}):\n        raise ValueError(\"Câu hỏi không khớp mục hỏi đáp đã chọn.\")\n    return faq",
+      "title": "So khớp câu hỏi và định danh FAQ",
+      "number": 2
+    },
+    {
+      "key": "retrieval",
+      "file": "backend/app/retrieval.py",
+      "symbol": "KnowledgeSearch.search",
+      "start_line": 59,
+      "end_line": 69,
+      "source_sha256": "160abef03c75e7f3f9d35e9c09d09cc0085bf841c8c3196104c5e156a228d00f",
+      "snippet_sha256": "e82ff36a51ca6c7a0290cbddcb7592e578dacbcd25e38b9aa36d998cb0b92cc2",
+      "code": "def search(self, query, topic=None, top_k=None):\n    rows = self.repo.active_chunks(self.fingerprint, topic)\n    if not rows:\n        return []\n    limit = top_k or self.settings.top_k\n    if self.collection is not None:\n        # Filter *before* ranking: stale vectors cannot crowd active documents out of top-k.\n        result = self.collection.query(query_embeddings=self.model.encode([expanded(query)], normalize_embeddings=True).tolist(),\n                                       ids=[r[\"id\"] for r in rows], n_results=min(limit, len(rows)))\n        by_id = {r[\"id\"]: r for r in rows}\n        ranked = [(by_id[cid], 1-float(dist)) for cid, dist in zip(result[\"ids\"][0], result[\"distances\"][0])]",
+      "title": "Trích nhánh truy xuất semantic trong search()",
+      "number": 3
+    },
+    {
+      "key": "graph",
+      "file": "backend/app/agents.py",
+      "symbol": "ChatEngine.chat",
+      "start_line": 162,
+      "end_line": 173,
+      "source_sha256": "dc09a8f7887aa165d519b6278de55a6c69f2a30e4debb89256d79dfb3ffb5dee",
+      "snippet_sha256": "f3798a9b2bf2000b7422f974d51b66d16e0e98ac8e613405c7ab143529b8a397",
+      "code": "graph = StateGraph(AgentState)\ngraph.add_node(\"coordinator\", wrap(\"điều phối\", \"phân loại và viết lại câu hỏi\", coordinator))\ngraph.add_node(\"retriever\", wrap(\"tra cứu\", \"search_knowledge_base\", retriever))\ngraph.add_node(\"answerer\", wrap(\"hỏi đáp\", \"tạo claim có nguồn\", answerer))\ngraph.add_node(\"verifier\", wrap(\"kiểm chứng\", \"đối chiếu claim và evidence\", verifier))\ngraph.add_node(\"review_round\", lambda s: {\"review_rounds\": s[\"review_rounds\"] + 1})\ngraph.add_edge(START, \"coordinator\")\ngraph.add_conditional_edges(\"coordinator\", after_route)\ngraph.add_conditional_edges(\"retriever\", after_retrieval)\ngraph.add_edge(\"answerer\", END if request.pipeline == \"baseline\" else \"verifier\")\ngraph.add_conditional_edges(\"verifier\", after_review)\ngraph.add_conditional_edges(\"review_round\", lambda s: \"retriever\" if s[\"verdict\"] == \"retrieve_more\" else \"answerer\")",
+      "title": "Trích khai báo node và cạnh của graph",
+      "number": 4
+    },
+    {
+      "key": "citations",
+      "file": "backend/app/agents.py",
+      "symbol": "ChatEngine.chat.invalid_issues",
+      "start_line": 122,
+      "end_line": 125,
+      "source_sha256": "dc09a8f7887aa165d519b6278de55a6c69f2a30e4debb89256d79dfb3ffb5dee",
+      "snippet_sha256": "c3546fd0aac1a8e2b512e1217eeae21da12fee58c247e4a5c19d326b3f5b2dfc",
+      "code": "def invalid_issues(s):\n    valid = {e.chunk_id for e in s[\"evidence\"]}\n    return [Issue(claim_id=c.claim_id, reason=\"Claim không có nguồn hoặc citation không thuộc evidence.\", instruction=\"Sửa hoặc bỏ claim không được hỗ trợ.\")\n            for c in s[\"draft_claims\"] if not c.evidence_ids or not set(c.evidence_ids) <= valid]",
+      "title": "Kiểm tra claim và định danh evidence",
+      "number": 5
+    },
+    {
+      "key": "gemini",
+      "file": "backend/app/providers.py",
+      "symbol": "GeminiAdapter.generate",
+      "start_line": 136,
+      "end_line": 149,
+      "source_sha256": "bed0be792dc21d234d6434133c48eb955c9cfba9e17e389f415190c7dd61cc70",
+      "snippet_sha256": "485efb77d14fd7aede0686e15d0e24500d16b71383526f35fee4c1b16902e018",
+      "code": "async def generate(self, role, payload, schema):\n    from google.genai import errors, types\n\n    try:\n        response = await self.client.aio.models.generate_content(\n            model=self.settings.gemini_model,\n            contents=json.dumps(payload, ensure_ascii=False),\n            config=types.GenerateContentConfig(system_instruction=PROMPTS[role] + BOUNDARY,\n                response_mime_type=\"application/json\", response_json_schema=schema.model_json_schema(),\n                max_output_tokens=self.settings.llm_max_output_tokens,\n                temperature=None if self.settings.gemini_model.startswith(\"gemini-3\") else 0),\n        )\n        usage = response.usage_metadata\n        return response.text or \"\", {\"input_tokens\": usage.prompt_token_count if usage else None,",
+      "title": "Trích phần gọi Gemini và đọc usage",
+      "number": 6
+    },
+    {
+      "key": "cnn",
+      "file": "backend/app/prediction.py",
+      "symbol": "build_cnn",
+      "start_line": 44,
+      "end_line": 52,
+      "source_sha256": "a215637be90345b3102dbe2634d6e472f32c0a4135a680a0b1ba5eea2b7bd02c",
+      "snippet_sha256": "cd99f3e6713b93365deeb8f2581c7c0049059fd3731c501c38baf627a44a6711",
+      "code": "def build_cnn():\n    \"\"\"Notebook Basic CNN: (8,1), Conv32/64, pool2, Dense64, sigmoid logits.\"\"\"\n    import torch.nn as nn\n    return nn.Sequential(\n        nn.Conv1d(1, 32, 3, padding=1), nn.ReLU(),\n        nn.Conv1d(32, 64, 3, padding=1), nn.ReLU(), nn.MaxPool1d(2),\n        nn.Dropout(0.25), nn.Flatten(), nn.Linear(64 * 4, 64), nn.ReLU(),\n        nn.Dropout(0.4), nn.Linear(64, 1),\n    )",
+      "title": "Định nghĩa kiến trúc Basic CNN",
+      "number": 7
+    },
+    {
+      "key": "inference",
+      "file": "backend/app/prediction.py",
+      "symbol": "PredictionService.predict",
+      "start_line": 105,
+      "end_line": 121,
+      "source_sha256": "a215637be90345b3102dbe2634d6e472f32c0a4135a680a0b1ba5eea2b7bd02c",
+      "snippet_sha256": "d20dacdd112952a37534956623868535644ca6ace250de6e9db16d3f223d537a",
+      "code": "def predict(self, request: PredictionRequest):\n    self._load()\n    import numpy as np\n    import torch\n    meta = self.metadata\n    raw = np.array([np.nan if v is None else v for v in request.values_in_order()], dtype=float)\n    missing = np.isnan(raw)\n    pre = meta[\"preprocessing\"]\n    filled = np.where(missing, pre[\"median\"], raw)\n    scaled = ((filled - pre[\"mean\"]) / pre[\"scale\"]).astype(\"float32\")\n    with torch.inference_mode():\n        logit = float(self.model(torch.from_numpy(scaled).reshape(1, 1, 8)).item())\n    calibration = meta[\"calibration\"]\n    z = np.clip(calibration[\"coefficient\"] * logit + calibration[\"intercept\"], -700, 700)\n    probability = float(1 / (1 + np.exp(-z)))\n    if not np.isfinite(probability):\n        raise PredictionUnavailable(\"Không thể tính kết quả từ model hiện tại.\")",
+      "title": "Trích tiền xử lý, suy luận và calibration",
+      "number": 8
+    },
+    {
+      "key": "training",
+      "file": "ml/train.py",
+      "symbol": "main",
+      "start_line": 51,
+      "end_line": 62,
+      "source_sha256": "a3d98937ae089ccbc43cc418482eb345a2dc99239eda4ccd8a726700c2013aed",
+      "snippet_sha256": "e01a7c1657c72e629403d1ce433bebc045f2f2bc48547fc0963cbd291990a53f",
+      "code": "df = pd.read_csv(args.dataset)\nif list(df.columns) != FEATURES + [\"Outcome\"] or not set(df.Outcome.unique()) <= {0, 1}:\n    raise ValueError(\"Unexpected dataset schema\")\nX = df[FEATURES].astype(float).copy()\nX[ZERO_AS_MISSING] = X[ZERO_AS_MISSING].replace(0, np.nan)\ny = df.Outcome.to_numpy(dtype=\"float32\")\nindices = np.arange(len(df))\ndevelopment, test = train_test_split(indices, test_size=0.2, stratify=y, random_state=args.seed)\ntrainval, calibration = train_test_split(development, test_size=0.2, stratify=y[development], random_state=args.seed + 1)\ntrain, validation = train_test_split(trainval, test_size=0.2, stratify=y[trainval], random_state=args.seed + 2)\nimputer = SimpleImputer(strategy=\"median\").fit(X.iloc[train])\nscaler = StandardScaler().fit(imputer.transform(X.iloc[train]))",
+      "title": "Trích chia tập và fit bộ tiền xử lý trên train",
+      "number": 9
+    }
+  ],
+  "source_code_modified": false
+}

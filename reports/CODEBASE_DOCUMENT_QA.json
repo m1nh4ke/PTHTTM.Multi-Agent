@@ -1,0 +1,37 @@
+{
+  "page_count": 15,
+  "snippets_verified_against_source_and_word": [
+    "api",
+    "rules",
+    "retrieval",
+    "graph",
+    "citations",
+    "gemini",
+    "cnn",
+    "inference",
+    "training"
+  ],
+  "same_page_geometry_as_template": true,
+  "normal_font_size_matches_template": true,
+  "cover_logo_retained": true,
+  "updated_toc": true,
+  "broken_references": false,
+  "blank_pages": [],
+  "page_character_counts": [
+    309,
+    2665,
+    2091,
+    1545,
+    2129,
+    2142,
+    580,
+    2239,
+    2791,
+    2399,
+    2227,
+    1816,
+    2063,
+    1528,
+    707
+  ]
+}

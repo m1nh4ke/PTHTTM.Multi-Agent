@@ -9,7 +9,8 @@ from pydantic import ValidationError
 from app.agents import ChatEngine
 from app.config import Settings
 from app.ingestion import Ingestor
-from app.repositories import Repository
+from app.repositories import build_repository
+from app.neo4j_store import KnowledgeUnavailable
 from app.retrieval import KnowledgeSearch
 from app.prediction import PredictionRequest, PredictionResponse, PredictionService, PredictionUnavailable
 from app.schemas import ChatRequest, ChatResponse, ImportMetadata, SearchRequest
@@ -24,7 +25,7 @@ def create_app(settings=None, adapter=None):
 
     @asynccontextmanager
     async def lifespan(application):
-        repo = Repository(cfg.data_dir)
+        repo = build_repository(cfg)
         search = KnowledgeSearch(cfg, repo)
         application.state.settings = cfg
         application.state.repo = repo
@@ -32,7 +33,10 @@ def create_app(settings=None, adapter=None):
         application.state.ingestor = Ingestor(cfg, repo, search)
         application.state.engine = ChatEngine(cfg, repo, search, adapter)
         application.state.predictor = PredictionService(cfg.prediction_model_dir)
-        yield
+        try:
+            yield
+        finally:
+            repo.close()
 
     api = FastAPI(title="Gluco · Kiến thức tiểu đường", lifespan=lifespan)
     # Streamlit calls the backend server-to-server. CORS is only needed for optional local REST clients.
@@ -41,7 +45,7 @@ def create_app(settings=None, adapter=None):
 
     @api.middleware("http")
     async def limit_upload(request, call_next):
-        if request.url.path == "/api/documents/import":
+        if request.url.path in {"/api/documents/import", "/api/knowledge/generate"}:
             try:
                 if int(request.headers.get("content-length", "0")) > 2_100_000:
                     return JSONResponse(status_code=413, content={"detail": "File vượt giới hạn 2 MB."})
@@ -53,6 +57,10 @@ def create_app(settings=None, adapter=None):
     async def unhandled(request, exc):
         return JSONResponse(status_code=500, content={"detail": "Lỗi xử lý nội bộ; không thể hoàn thành thao tác."})
 
+    @api.exception_handler(KnowledgeUnavailable)
+    async def knowledge_unavailable(request, exc):
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
+
     @api.get("/api/health/live")
     def live():
         return {"status": "alive"}
@@ -62,15 +70,17 @@ def create_app(settings=None, adapter=None):
         with api.state.repo.connect() as db:
             db.execute("SELECT 1")
         search = api.state.search
-        if search.collection is not None:
-            search.collection.count()
+        if api.state.repo.knowledge_store is not None:
+            api.state.repo.knowledge_store.stats()
         return {"status": "ready", "mode": api.state.settings.app_mode, "retrieval": api.state.settings.embedding_backend,
+                "knowledge_backend": cfg.knowledge_backend,
                 "ready_documents": sum(d["status"] == "ready" and d["embedding_fingerprint"] == search.fingerprint for d in api.state.repo.documents())}
 
     @api.get("/api/config/public")
     def config():
         cfg = api.state.settings
         return {"mode": cfg.app_mode, "model": cfg.gemini_model if cfg.app_mode == "live" else "deterministic-mock",
+                "knowledge_backend": cfg.knowledge_backend,
                 "embedding_backend": cfg.embedding_backend, "embedding_model": api.state.search.model_name,
                 "embedding_revision": api.state.search.revision, "embedding_dimension": api.state.search.dimension,
                 "embedding_fingerprint": api.state.search.fingerprint, "top_k": cfg.top_k,
@@ -136,15 +146,24 @@ def create_app(settings=None, adapter=None):
             docs = [d for d in docs if d["publisher"] not in {"Test fixture", "QA fixture"} and "/test-only/" not in d["source_url"]]
         return [{key: value for key, value in doc.items() if key != "local_path"} for doc in docs]
 
+    @api.get("/api/knowledge/stats")
+    def knowledge_stats():
+        if api.state.repo.knowledge_store is not None:
+            return api.state.repo.knowledge_store.stats()
+        return {"backend": "local_test", "documents": len(api.state.repo.documents())}
+
+    @api.post("/api/knowledge/generate")
     @api.post("/api/documents/import")
     async def import_document(file: UploadFile = File(...), metadata: str = Form(...)):
         try:
             meta = ImportMetadata.model_validate_json(metadata)
             content = await file.read(api.state.settings.max_import_bytes + 1)
-            result = api.state.ingestor.import_text(file.filename or "", content, meta)
+            result = api.state.ingestor.generate_knowledge_from_file(file.filename or "", content, meta)
             return {k: v for k, v in result.items() if k != "local_path"}
-        except (ValidationError, ValueError, UnicodeDecodeError):
-            raise HTTPException(422, "File/metadata không hợp lệ. Cần .md/.txt UTF-8, tối đa 2 MB và URL nguồn http/https.") from None
+        except ValidationError:
+            raise HTTPException(422, "Metadata không hợp lệ; cần tiêu đề, đơn vị phát hành và URL nguồn http/https.") from None
+        except (ValueError, UnicodeDecodeError):
+            raise HTTPException(422, "Không đọc được file. Cần .txt/.md UTF-8, PDF văn bản hoặc DOCX, tối đa 2 MB; kiểm tra nội dung và mật khẩu.") from None
         finally:
             await file.close()
 

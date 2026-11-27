@@ -31,6 +31,20 @@ def test_sdk_structured_request_and_usage(monkeypatch):
     assert "không đáng tin" in arguments["config"].system_instruction
 
 
+def test_answerer_prompt_enforces_complete_persona_and_grounding(monkeypatch):
+    from app.schemas import Draft
+
+    generate = AsyncMock(return_value=SimpleNamespace(text='{"claims":[],"missing_information":""}', usage_metadata=SimpleNamespace(prompt_token_count=10, candidates_token_count=5)))
+    client = SimpleNamespace(aio=SimpleNamespace(models=SimpleNamespace(generate_content=generate)))
+    monkeypatch.setattr(genai, "Client", lambda **kwargs: client)
+    adapter = GeminiAdapter(Settings(_env_file=None, gemini_api_key="TEST_ONLY", gemini_model="configured-model", app_mode="mock"))
+    asyncio.run(adapter.generate("answerer", {"question": "HbA1c là gì?", "evidence": []}, Draft))
+    instruction = generate.call_args.kwargs["config"].system_instruction
+    assert "ĐẦY ĐỦ" in instruction
+    assert "KHÔNG tự xưng" in instruction
+    assert "CHỈ sử dụng thông tin có trong evidence" in instruction
+
+
 @pytest.mark.parametrize("status,code,retryable", [(401, "authentication", False), (403, "authentication", False), (429, "quota", True), (503, "upstream", True), (400, "upstream", False)])
 def test_sdk_error_mapping_redacts_details(monkeypatch, status, code, retryable):
     exc = errors.APIError(status, {"error": {"message": "SECRET_DO_NOT_PRINT"}}, httpx.Response(status, headers={"Retry-After": "7"}))

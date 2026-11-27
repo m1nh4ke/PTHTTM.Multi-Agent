@@ -206,6 +206,13 @@ elif page == "Tra cứu":
 
 else:
     st.subheader("Nguồn tri thức")
+    if config.get("knowledge_backend") == "neo4j":
+        stats = api("GET", "/knowledge/stats")
+        if stats:
+            left, middle, right = st.columns(3)
+            left.metric("Tài liệu", stats["documents"])
+            middle.metric("Đoạn tri thức", stats["chunks"])
+            right.metric("Khái niệm", stats["concepts"])
     documents = api("GET", "/documents?production_only=true") or []
     if not documents:
         st.info("Chưa có tài liệu tham khảo. Bạn có thể thêm tài liệu bên dưới.")
@@ -227,23 +234,23 @@ else:
                 if api("POST", "/documents/"+document["id"]+"/deactivate"):
                     st.rerun()
     with st.form("import_form"):
-        st.markdown("**Thêm tài liệu tham khảo**")
-        uploaded = st.file_uploader("File UTF-8 · tối đa 2 MB", type=["md", "txt"])
+        st.markdown("**Tạo knowledge từ file**")
+        uploaded = st.file_uploader("TXT, Markdown, PDF văn bản hoặc Word · tối đa 2 MB", type=["md", "txt", "pdf", "docx"])
         title = st.text_input("Tiêu đề")
         publisher = st.text_input("Đơn vị phát hành")
         url = st.text_input("Đường dẫn nguồn http/https")
         language = st.selectbox("Ngôn ngữ", ["vi", "en"])
         topic = st.text_input("Chủ đề", value="overview")
-        imported = st.form_submit_button("Nhập và lập chỉ mục", type="primary")
+        imported = st.form_submit_button("Tạo knowledge", type="primary")
     if imported:
         if not uploaded or not title.strip() or not publisher.strip() or not url.strip():
             st.error("Cần chọn file và điền đầy đủ metadata nguồn.")
         else:
-            with st.spinner("Đang nhập tài liệu…"):
-                result = api("POST", "/documents/import", files={"file": (uploaded.name, uploaded.getvalue(), "text/plain")},
+            with st.spinner("Đang đọc file và tạo knowledge…"):
+                result = api("POST", "/knowledge/generate", files={"file": (uploaded.name, uploaded.getvalue(), "application/octet-stream")},
                     data={"metadata": json.dumps({"title": title, "publisher": publisher, "source_url": url, "language": language, "topic": topic})})
             if result:
-                st.success("Đã nhập tài liệu; " + ("nội dung không đổi." if result.get("unchanged") else "chỉ mục đã sẵn sàng."))
+                st.success("Đã tạo knowledge; " + ("nội dung không đổi." if result.get("unchanged") else "tài liệu đã sẵn sàng cho hỏi đáp."))
                 st.rerun()
 
 st.caption("Thông tin hỗ trợ tìm hiểu sức khỏe, không thay thế đánh giá của bác sĩ.")

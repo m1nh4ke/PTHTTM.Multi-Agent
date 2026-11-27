@@ -1,0 +1,19 @@
+sources:
+  - title: Tổng quan về bệnh đái tháo đường — Tóm tắt nguồn Vinmec
+    publisher: Vinmec
+    source_url: https://www.vinmec.com/vie/bai-viet/tong-quan-ve-benh-dai-thao-duong-vi
+    language: vi
+    topic: overview
+    summary_file: overview.md
+  - title: Xét nghiệm chẩn đoán đái tháo đường — Tóm tắt nguồn Vinmec
+    publisher: Vinmec
+    source_url: https://www.vinmec.com/vie/bai-viet/xet-nghiem-chan-doan-dai-thao-duong-vi
+    language: vi
+    topic: tests
+    summary_file: tests.md
+  - title: Tiền đái tháo đường — Tóm tắt nguồn Vinmec
+    publisher: Vinmec
+    source_url: https://www.vinmec.com/vie/bai-viet/tien-dai-thao-duong-nhung-dieu-can-biet-vi
+    language: vi
+    topic: prediabetes
+    summary_file: prediabetes.md

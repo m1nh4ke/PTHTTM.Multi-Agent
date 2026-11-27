@@ -59,9 +59,9 @@ class RuleBasedAgent:
             raise ValueError("Câu hỏi không khớp mục hỏi đáp đã chọn.")
         return faq
 
-    def resolve(self, faq):
-        rows = self.repo.active_chunks(self.search.fingerprint)
-        documents = {d["id"]: d for d in self.repo.documents()}
+    def resolve(self, faq, snapshot=None):
+        rows, documents = snapshot if snapshot is not None else (
+            self.repo.active_chunks(self.search.fingerprint), {d["id"]: d for d in self.repo.documents()})
         citations: list[Citation] = []
         cited: dict[str, str] = {}
         paragraphs = []
@@ -87,8 +87,9 @@ class RuleBasedAgent:
 
     def catalog(self):
         items = []
+        snapshot = (self.repo.active_chunks(self.search.fingerprint), {d["id"]: d for d in self.repo.documents()})
         for faq in self.faqs:
-            resolved = self.resolve(faq)
+            resolved = self.resolve(faq, snapshot)
             items.append({"id": faq.id, "question": faq.question, "category": faq.category,
                 "available": resolved is not None, "answer_markdown": resolved["answer_markdown"] if resolved else "Nguồn tham khảo cho câu hỏi này đang được cập nhật.",
                 "citations": resolved["citations"] if resolved else []})

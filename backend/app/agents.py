@@ -8,6 +8,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.providers import Budget, GeminiAdapter, MockAdapter, ProviderError, StructuredProvider, scope_violation
 from app.repositories import now
+from app.neo4j_store import KnowledgeUnavailable
 from app.rules import RuleBasedAgent
 from app.schemas import ChatResponse, ChatStatus, Citation, Draft, Issue, RetrievalPlan, Review, Route, Trace, Verification
 
@@ -188,6 +189,8 @@ class ChatEngine:
                 state.update(cast(AgentState, result))
         except asyncio.TimeoutError:
             error = ProviderError("chat_timeout", "Lượt hỏi đáp đã hết thời gian. Bạn có thể thử lại.")
+        except KnowledgeUnavailable:
+            raise
         except ProviderError as exc:
             error = exc
         except Exception:

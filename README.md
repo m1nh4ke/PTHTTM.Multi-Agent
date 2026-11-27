@@ -1,10 +1,12 @@
 # Gluco · Trợ lý kiến thức tiểu đường
 
-Ứng dụng bằng **Streamlit + FastAPI + LangGraph**, dùng knowledge base CDC/NIDDK và Gemini để trả lời bằng tiếng Việt có nguồn. **Rule-based agent** xử lý 10 câu hỏi–trả lời có sẵn trước khi cần gọi Gemini. SQLite lưu hội thoại và snapshot nguồn; Chroma + embedding CPU phục vụ tra cứu.
+Ứng dụng bằng **Streamlit + FastAPI + LangGraph**, dùng knowledge base CDC/NIDDK và Gemini để trả lời bằng tiếng Việt có nguồn. **Rule-based agent** xử lý 10 câu hỏi–trả lời có sẵn trước khi cần gọi Gemini. Neo4j lưu knowledge graph, metadata, đoạn văn và embedding CPU; SQLite lưu hội thoại và snapshot trích dẫn. Hướng dẫn tạo knowledge từ TXT/MD/PDF/DOCX: [NEO4J_KB.md](NEO4J_KB.md).
 
 Giao diện có Hỏi đáp, Đánh giá nguy cơ, Câu hỏi thường gặp, Tra cứu và Tài liệu. Các nhãn thử nghiệm, bộ chọn pipeline, token và trace không xuất hiện trong luồng người dùng. Thông tin hỗ trợ tìm hiểu kiến thức, không thay thế đánh giá của bác sĩ; kiểm chứng bằng LLM vẫn có thể sai.
 
 Giao diện mặc định **tối**. Nút **☀️ Chế độ sáng / 🌙 Chế độ tối** ở thanh bên chuyển bảng màu cho toàn bộ ứng dụng; lựa chọn được giữ khi chuyển trang, tải lại hoặc mở trích dẫn trong cùng URL/hội thoại.
+
+KB bổ sung ba bản tóm tắt nguồn web **Vinmec** bằng tiếng Việt bên cạnh CDC/NIDDK. Snapshot graph nằm ở **`KB_GRAPH.json`**. Xuất lại: `.\.venv\Scripts\python.exe -m app.cli export-graph --output KB_GRAPH.json`.
 
 ## Cài và chạy trên Windows PowerShell
 
@@ -17,9 +19,10 @@ python -m venv .venv
 
 Nếu chưa có `.env`, sao chép `.env.example` thành `.env` và điền API key. Cấu hình hiện tại dùng `APP_MODE=live`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `EMBEDDING_BACKEND=semantic` và embedding revision cố định. Biến `GOOGLE_GEMINI_API_KEY` được hỗ trợ như alias của `GEMINI_API_KEY`. Lần cập nhật này chỉ sửa các trường cấu hình cần thiết, giữ nguyên API key và thiết lập không liên quan.
 
-Nhập tám nguồn chính thống vào SQLite; cần mạng, chạy lại không nhân bản:
+Điền `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE` trong `.env`. Kiểm tra Neo4j rồi nhập tám nguồn chính thống; cần mạng, chạy lại không nhân bản. Với dữ liệu SQLite đã có, dùng `app.cli migrate-knowledge` thay cho tải lại:
 
 ```powershell
+.\.venv\Scripts\python.exe -m app.cli neo4j-check
 .\.venv\Scripts\python.exe -m app.cli fetch
 .\.venv\Scripts\python.exe -m app.cli info
 ```
@@ -58,7 +61,7 @@ Câu hỏi khác đi qua graph điều phối → tra cứu → hỏi đáp → 
 
 ## Semantic search
 
-Đã kiểm tra ngày **2026-11-04** với model [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), Apache-2.0, revision `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`, **384 chiều**, cửa sổ **128 token**. Trọng số float32 khoảng 470,615,040 byte (~449 MiB); cần thêm RAM cho PyTorch, tokenizer và Chroma, nên dành khoảng 2 GB RAM trống (ước lượng, chưa đo peak RAM). Không cần GPU/API key cho embedding.
+Đã kiểm tra ngày **2026-11-04** với model [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), Apache-2.0, revision `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`, **384 chiều**, cửa sổ **128 token**. Trọng số float32 khoảng 470,615,040 byte (~449 MiB); cần thêm RAM cho PyTorch và tokenizer, nên dành khoảng 2 GB RAM trống (ước lượng, chưa đo peak RAM). Không cần GPU/API key cho embedding.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -c backend/constraints.lock -e './backend[semantic,dev]'
@@ -68,7 +71,7 @@ $env:EMBEDDING_REVISION = 'e8f8c211226b894fcb81acc59f3b34ba3efd5f42'
 .\.venv\Scripts\python.exe -m app.cli reindex-all
 ```
 
-Chạy backend trong terminal có cùng biến môi trường, hoặc thêm các biến này vào `.env`. Đổi embedding/revision cần reindex; tài liệu thuộc fingerprint khác bị loại khỏi retrieval. Chroma lọc ID của tài liệu ready/phiên bản hiện tại trước khi xếp hạng. `EMBEDDING_CACHE_DIR` cho phép tái sử dụng cache có sẵn; `EMBEDDING_LOCAL_FILES_ONLY=true` dùng model đã tải mà không truy cập Hugging Face lúc khởi động. Trên máy triển khai hiện tại đã tái sử dụng cache và reindex 8 nguồn thành 128 chunk.
+Chạy backend trong terminal có cùng biến môi trường, hoặc thêm các biến này vào `.env`. Đổi embedding/revision cần reindex; tài liệu thuộc fingerprint khác bị loại khỏi retrieval. Neo4j lọc tài liệu ready, phiên bản hiện tại, topic và fingerprint trước khi xếp hạng cosine; hiện quét chính xác trên KB nhỏ, chưa dùng ANN vector index. `EMBEDDING_CACHE_DIR` cho phép tái sử dụng cache có sẵn; `EMBEDDING_LOCAL_FILES_ONLY=true` dùng model đã tải mà không truy cập Hugging Face lúc khởi động. Trên máy triển khai hiện tại đã chuyển 8 nguồn, 128 chunk sang Neo4j.
 
 Chunking bám heading và giới hạn tokenizer thực tế, overlap 12 từ; dùng chunk nhỏ hơn mục tiêu 300–600 token ban đầu vì model có cửa sổ 128 token. Không âm thầm truncate chunk hoặc dùng vector ngẫu nhiên. Chất lượng retrieval mới được smoke test trên một số câu Việt/Anh; chưa có recall@k đã gán nhãn đầy đủ.
 
@@ -119,7 +122,8 @@ Runner gọi API đang chạy và sẽ tiêu thụ quota Gemini. `use_rules=fals
 ## Lỗi thường gặp
 
 - **Không kết nối backend:** khởi động FastAPI trước; kiểm tra cổng 8000. Nếu đổi cổng, đặt `API_BASE_URL` ở môi trường của Streamlit.
-- **KB trống:** chạy `app.cli fetch` hoặc nhập `.md/.txt` UTF-8 cùng metadata từ trang Tài liệu. Report tải lỗi ở `data/ingestion_report.json`; không lấy fixture thay nguồn thật.
+- **Neo4j trả 503:** kiểm tra `.env`, database, quyền tạo constraint và kết nối bằng `app.cli neo4j-check`; ứng dụng không tự chuyển sang kho khác.
+- **KB trống:** chạy `app.cli fetch` hoặc tạo knowledge từ TXT/MD/PDF/DOCX cùng metadata từ trang Tài liệu. Khi chuyển từ bản cũ, dùng `app.cli migrate-knowledge`. Report tải lỗi ở `data/ingestion_report.json`.
 - **Đổi model nhưng không ra kết quả:** reindex bằng đúng embedding model/revision mà backend đang dùng.
 - **429:** hết quota/rate limit. Đợi hạn mức, kiểm tra tài khoản; không có fallback sang dịch vụ trả phí.
 - **401/403:** kiểm tra key/quyền model; không retry vô hạn. Không đưa key vào frontend hoặc ảnh chụp.

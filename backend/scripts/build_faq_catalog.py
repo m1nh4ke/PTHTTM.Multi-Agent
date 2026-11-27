@@ -2,7 +2,7 @@
 import json
 
 from app.config import ROOT, Settings
-from app.repositories import Repository
+from app.repositories import build_repository
 
 NIDDK = "https://www.niddk.nih.gov/health-information/diabetes/overview/"
 TESTS = NIDDK + "tests-diagnosis"
@@ -11,7 +11,11 @@ CDC = "https://www.cdc.gov/diabetes/"
 
 
 def main():
-    documents = {d["source_url"]: d for d in Repository(Settings().data_dir).documents()}
+    repo = build_repository(Settings())
+    try:
+        documents = {d["source_url"]: d for d in repo.documents()}
+    finally:
+        repo.close()
 
     def ref(url, section, anchor):
         return {"source_url": url, "section": section, "anchor": anchor, "reviewed_content_hash": documents[url]["content_hash"]}

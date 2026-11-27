@@ -1,0 +1,60 @@
+{
+  "compiled_on": "2026-11-05",
+  "project_root": "D:\\Pham\\STUDY\\HK7\\PTHTTM\\Project01",
+  "model_version": "pima-basic-cnn-v1-8b887eebce50",
+  "observed_results_date": "2026-11-04",
+  "figures": 9,
+  "tables": 10,
+  "body_word_count": 9605,
+  "metadata_metrics": {
+    "accuracy": 0.7142857142857143,
+    "roc_auc": 0.7962962962962963,
+    "average_precision": 0.665681385390981,
+    "recall": 0.5,
+    "precision": 0.6136363636363636,
+    "specificity": 0.83,
+    "brier_score": 0.17268653213977814,
+    "log_loss": 0.5144230127334595,
+    "threshold": 0.5,
+    "confusion_matrix": [
+      [
+        83,
+        17
+      ],
+      [
+        27,
+        27
+      ]
+    ],
+    "reliability_diagram": {
+      "mean_probability": [
+        0.051724440688567776,
+        0.1345331976490636,
+        0.2896696041027705,
+        0.48561627057290846,
+        0.6999576130220967
+      ],
+      "fraction_positive": [
+        0.06451612903225806,
+        0.12903225806451613,
+        0.4,
+        0.41935483870967744,
+        0.7419354838709677
+      ]
+    }
+  },
+  "evidence_sha256": {
+    "ml/artifacts/metadata.json": "e8ec05203597eef8419312a0513cd6fcbfec55297d693468b4f1ef8f8c0fb78c",
+    "ml/artifacts/history.json": "8f9a9e2773042db21717a20385acb7d48b35db3626b94fa9ed06cd8812923f90",
+    "ml/data/diabetes.csv": "698c203a14aa31941d2251175330c9199f3ccdb31597abbba2a3e35416257a72",
+    "backend/app/agents.py": "dc09a8f7887aa165d519b6278de55a6c69f2a30e4debb89256d79dfb3ffb5dee",
+    "backend/app/retrieval.py": "160abef03c75e7f3f9d35e9c09d09cc0085bf841c8c3196104c5e156a228d00f",
+    "backend/app/prediction.py": "a215637be90345b3102dbe2634d6e472f32c0a4135a680a0b1ba5eea2b7bd02c",
+    "data/qa/browser_report.json": "00b0d48e07cd12dce14e4c2cdb3d4cafc3b7f2179d580a7578d81eeab8ebb9ac",
+    "data/qa/prediction_browser_report.json": "17727879b5624483921bdec4be4eaa8b77736a2868f410ea2fed9029cecd5dda",
+    "data/live_chat_smoke.json": "0a5050296ea21734f0ce266a6771fa9cbc3c485d281511c74c6d175038c28214",
+    "data/live_chat_missing_evidence.json": "0f2aafdaddef69704f49e24bd0b476ca4139a9f0f65fa15e267feb228e7812e0",
+    "IMPLEMENTATION_STATUS.md": "301efae0ff9b9eed32567a6e72886d3d2baac323ec90196dafa0f1259b8440ee"
+  },
+  "new_training_or_live_llm_calls_for_report": false
+}
